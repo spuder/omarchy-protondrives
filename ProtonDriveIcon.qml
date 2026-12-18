@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 // A plain uppercase "P" — deliberately not Proton's actual logo, just a
 // distinct glyph for the bar. See README/PLAN.md for why: Proton's media
@@ -9,7 +10,7 @@ Item {
   id: root
 
   property real iconSize: Style.font.icon
-  property color color: Color.foreground
+  property color color: Commons.Color.foreground
 
   width: iconSize
   height: iconSize
