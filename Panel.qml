@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -22,8 +23,8 @@ Panel {
   property int accountIndex: 0
   property bool cursorActive: false
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color urgent: bar ? bar.urgent : Color.urgent
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
   readonly property color dim: Qt.darker(foreground, 1.55)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property color barIconColor: proton.aggregateState === "syncing" ? barForeground : Qt.darker(barForeground, 1.55)
@@ -566,7 +567,7 @@ Panel {
     // indistinguishable default text color.
     readonly property color statusColor: !account ? root.dim
       : account.lastError !== "" ? root.urgent
-      : active ? Color.accent : root.foreground
+      : active ? Commons.Color.accent : root.foreground
 
     hasCursor: root.cursorActive && root.focusSection === "accounts" && root.accountIndex === rowIndex
     foreground: root.foreground
