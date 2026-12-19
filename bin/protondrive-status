@@ -61,6 +61,18 @@ TRUSTED_PATH = "/usr/bin:/usr/local/bin"
 SYSTEMCTL = "/usr/bin/systemctl"
 FINDMNT = "/usr/bin/findmnt"
 STAT = "/usr/bin/stat"
+PYTHON3 = "/usr/bin/python3"
+
+# Child process body for mount_is_healthy: open the directory, read at most
+# one entry, report only through the exit code.
+READDIR_PROBE = """\
+import os, sys
+try:
+    with os.scandir(sys.argv[1]) as entries:
+        next(entries, None)
+except OSError:
+    sys.exit(1)
+"""
 
 
 def demo_payload():
@@ -189,12 +201,23 @@ def is_rclone_mount(mount_path):
 def mount_is_healthy(mount_path):
     """True only if a readdir on the live mount actually succeeds -- the
     same FUSE operation that surfaces as "Input/output error" to a user
-    once the mount daemon's auth session has gone bad. Run as `ls`, not
-    Python's own os.listdir, so a hung (not just erroring) FUSE daemon
+    once the mount daemon's auth session has gone bad. Run in a child
+    process, not in this one, so a hung (not just erroring) FUSE daemon
     can't block this script past the timeout -- same discipline as every
-    other external call in this file."""
-    exit_code, _ = command_output(["/usr/bin/ls", "-A", str(mount_path)], timeout=5)
-    return exit_code == 0
+    other external call in this file.
+
+    Deliberately bounded: the probe stops after the first entry and its
+    output is discarded, so memory use doesn't grow with the size of the
+    mounted directory. Only the outcome of the read matters here."""
+    try:
+        completed = subprocess.run(
+            [PYTHON3, "-I", "-S", "-c", READDIR_PROBE, str(mount_path)],
+            check=False, stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return completed.returncode == 0
 
 
 def mount_quota(mount_path):
